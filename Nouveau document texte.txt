@@ -1,0 +1,379 @@
+<?php
+require_once 'connexion.php';
+
+// Récupérer toutes les chambres
+$sql = "SELECT * FROM chambres ORDER BY id ASC";
+$stmt = $pdo->prepare($sql);
+$stmt->execute();
+$chambres = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Tableau des photos par type de chambre (URLs Unsplash - images réelles d'hôtel)
+$photos = [
+    'simple' => 'C:/wamp64/www/hotel/images/chambres/OK.jpg',
+    'double' => 'images/chambres/tik.jpg',
+    'suite' => 'images/chambres/tof.jpg',
+    'presidentielle' => 'https://images.unsplash.com/photo-1631049035186-733c6d1c2d4e?w=800&h=500&fit=crop',
+    'default' => 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=800&h=500&fit=crop'
+];
+
+// Photos alternatives par numéro de chambre (pour plus de variété)
+$photos_specific = [
+    1 => 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=800&h=500&fit=crop',
+    2 => 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=800&h=500&fit=crop',
+    3 => 'https://images.unsplash.com/photo-1591088398332-8a779197284f?w=800&h=500&fit=crop',
+    4 => 'https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?w=800&h=500&fit=crop',
+    5 => 'https://images.unsplash.com/photo-1631049552057-7b71e2f36f0a?w=800&h=500&fit=crop',
+    6 => 'https://images.unsplash.com/photo-1582719500960-5d9d9c4fab89?w=800&h=500&fit=crop',
+    7 => 'https://images.unsplash.com/photo-1631049037063-c8ad5a2f3c6e?w=800&h=500&fit=crop',
+    8 => 'https://images.unsplash.com/photo-1631049302514-7c4d3d8f004f?w=800&h=500&fit=crop',
+];
+?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Hôtel Paradis - Réservation en ligne</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* En-tête */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 50px;
+            padding: 40px 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.95;
+        }
+
+        /* Grille */
+        .chambres-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        /* Carte chambre */
+        .chambre-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        .chambre-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        /* Image réelle */
+        .chambre-image {
+            height: 250px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .chambre-image::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: linear-gradient(to top, rgba(0,0,0,0.6), transparent);
+        }
+
+        /* Badge prix sur l'image */
+        .price-badge {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            color: #ffd700;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            z-index: 10;
+            font-family: monospace;
+        }
+
+        .price-badge small {
+            color: white;
+            font-size: 0.7rem;
+        }
+
+        /* Contenu */
+        .chambre-content {
+            padding: 25px;
+        }
+
+        .chambre-numero {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .chambre-type {
+            display: inline-block;
+            padding: 5px 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+
+        .chambre-description {
+            color: #666;
+            font-size: 0.9rem;
+            margin: 15px 0;
+            line-height: 1.5;
+        }
+
+        .chambre-statut {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .statut-disponible {
+            background: #10b981;
+            color: white;
+        }
+
+        .statut-occupe {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-reserver {
+            display: inline-block;
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-reserver:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-reserver-desactive {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-reserver-desactive:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            color: white;
+            opacity: 0.9;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            .chambres-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            body {
+                padding: 10px;
+            }
+        }
+
+        /* Badge équipements */
+        .equipements {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .equipement {
+            background: #f3f4f6;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.7rem;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏨 Hôtel Paradis</h1>
+            <p>✨ Découvrez nos chambres d'exception ✨</p>
+            <p style="font-size: 0.9rem; margin-top: 10px;">Le luxe et le confort à portée de main</p>
+        </div>
+
+        <div class="chambres-grid">
+            <?php foreach($chambres as $chambre): 
+                $typeLower = strtolower($chambre['type_chambre']);
+                
+                // Choix de la photo
+                if(isset($photos_specific[$chambre['id']])) {
+                    $photoUrl = $photos_specific[$chambre['id']];
+                } elseif(strpos($typeLower, 'simple') !== false) {
+                    $photoUrl = $photos['simple'];
+                } elseif(strpos($typeLower, 'double') !== false) {
+                    $photoUrl = $photos['double'];
+                } elseif(strpos($typeLower, 'suite') !== false) {
+                    $photoUrl = $photos['suite'];
+                } elseif(strpos($typeLower, 'presidentielle') !== false) {
+                    $photoUrl = $photos['presidentielle'];
+                } else {
+                    $photoUrl = $photos['default'];
+                }
+                
+                $estDisponible = ($chambre['statut'] == 'Disponible');
+                $prix = number_format($chambre['prix_par_nuit'], 0, ',', ' ');
+                
+                // Description selon type
+                $descriptions = [
+                    'simple' => 'Chambre confortable avec lit simple, salle de bain privée, climatisation, TV écran plat et WiFi gratuit. Idéale pour voyageur solo.',
+                    'double' => 'Chambre spacieuse avec lit double ou twin, salle de bain moderne, coin bureau, minibar, climatisation et WiFi haut débit.',
+                    'suite' => 'Suite luxueuse avec salon séparé, grand lit king size, salle de bain avec baignoire balnéo, terrasse privée et vue panoramique.',
+                    'presidentielle' => 'Suite présidentielle : 120m², jacuzzi, salle de réunion privée, cuisine équipée, service majordome et vue exceptionnelle.'
+                ];
+                
+                $description = "Chambre " . $chambre['type_chambre'] . " avec tout le confort moderne.";
+                foreach($descriptions as $key => $desc) {
+                    if(strpos($typeLower, $key) !== false) {
+                        $description = $desc;
+                        break;
+                    }
+                }
+                
+                // Équipements
+                $equipements = ['WiFi', 'Climatisation', 'TV'];
+                if(strpos($typeLower, 'double') !== false) array_push($equipements, 'Minibar');
+                if(strpos($typeLower, 'suite') !== false) array_push($equipements, 'Baignoire', 'Terrasse');
+                if(strpos($typeLower, 'presidentielle') !== false) array_push($equipements, 'Jacuzzi', 'Majordome', 'Cuisine');
+            ?>
+                <div class="chambre-card" style="animation-delay: <?php echo $chambre['id'] * 0.05; ?>s">
+                    <div class="chambre-image" style="background-image: url('<?php echo $photoUrl; ?>');">
+                        <div class="price-badge">
+                            <?php echo $prix; ?> FCFA <small>/nuit</small>
+                        </div>
+                    </div>
+                    <div class="chambre-content">
+                        <div class="chambre-numero">
+                            🛏️ Chambre <?php echo htmlspecialchars($chambre['numero_chambre']); ?>
+                        </div>
+                        <div class="chambre-type">
+                            <?php echo htmlspecialchars($chambre['type_chambre']); ?>
+                        </div>
+                        <div class="chambre-description">
+                            <?php echo $description; ?>
+                        </div>
+                        <div class="equipements">
+                            <?php foreach($equipements as $eq): ?>
+                                <span class="equipement">✓ <?php echo $eq; ?></span>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="chambre-statut <?php echo $estDisponible ? 'statut-disponible' : 'statut-occupe'; ?>">
+                            <?php echo $estDisponible ? '✓ Disponible' : '✗ Occupée'; ?>
+                        </div>
+                        <?php if($estDisponible): ?>
+                            <a href="reserver_public.php?id=<?php echo $chambre['id']; ?>" class="btn-reserver">
+                                📅 Réserver maintenant
+                            </a>
+                        <?php else: ?>
+                            <button class="btn-reserver btn-reserver-desactive" disabled>
+                                🔒 Indisponible
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="footer">
+            <p>© 2025 Hôtel Paradis - Tous droits réservés</p>
+            <p style="font-size: 0.8rem;">📞 +225 05 05 05 05 05 | 📧 contact@hotelparadis.ci</p>
+        </div>
+    </div>
+</body>
+</html>
